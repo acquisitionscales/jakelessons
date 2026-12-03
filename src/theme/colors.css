@@ -1,0 +1,16 @@
+@theme {
+  --color-blue-primary: #0067FF;
+  --color-blue-light: #3B8DFF;
+  --color-blue-soft: #A8CFFF;
+  --color-blue-pale: #E6F2FF;
+  --color-green-success: #22C55E;
+  --color-yellow-warning: #FFC800;
+  --color-orange-streak: #FF8A00;
+  --color-red-error: #FF4D4F;
+  --color-blue-info: #3B8DFF;
+  --color-navy-ink: #0B1F3B;
+  --color-gray-muted: #6B7A99;
+  --color-gray-line: #E5E7EB;
+  --color-blue-surface: #F3F7FB;
+  --color-white-page: #FFFFFF;
+}

@@ -1,0 +1,39 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@import "nativewind/theme";
+@import "./src/theme/colors.css";
+@import "./src/theme/typography.css";
+
+@utility h1 {
+  @apply font-poppins-bold text-h1;
+}
+
+@utility h2 {
+  @apply font-poppins-semibold text-h2;
+}
+
+@utility h3 {
+  @apply font-poppins-semibold text-h3;
+}
+
+@utility h4 {
+  @apply font-poppins-medium text-h4;
+}
+
+@utility body-lg {
+  @apply font-poppins text-body-lg;
+}
+
+@utility body {
+  @apply font-poppins text-body;
+}
+
+@utility body-sm {
+  @apply font-poppins text-body-sm;
+}
+
+@utility caption {
+  @apply font-poppins text-caption;
+}

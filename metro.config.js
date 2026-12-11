@@ -4,4 +4,5 @@ const { withNativewind } = require("nativewind/metro");
 /** @type {import("expo/metro-config").MetroConfig} */
 const config = getDefaultConfig(__dirname);
 
-module.exports = withNativewind(config);
+// Keep Expo's access to native exports such as AssetRegistry intact.
+module.exports = withNativewind(config, { globalClassNamePolyfill: false });

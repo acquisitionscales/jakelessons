@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
@@ -59,7 +60,6 @@ export default function Onboarding() {
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const currentPage = useRef(0);
   const [activePage, setActivePage] = useState(0);
-  const [accountMessage, setAccountMessage] = useState("");
   const activeSlide = slides[activePage];
   const contentWidth = Math.max(1, pageWidth - insets.left - insets.right);
   const contentHeight = Math.max(1, pageHeight - insets.top - insets.bottom);
@@ -72,7 +72,6 @@ export default function Onboarding() {
   function selectPage(index: number) {
     currentPage.current = index;
     setActivePage(index);
-    setAccountMessage("");
   }
 
   return (
@@ -189,7 +188,7 @@ export default function Onboarding() {
                   <Pressable
                     accessibilityRole="button"
                     style={styles.primaryButton}
-                    onPress={() => setAccountMessage("Sign-up is coming soon.")}
+                    onPress={() => router.push("./sign-up")}
                   >
                     <Text style={styles.primaryLabel}>Start learning</Text>
                   </Pressable>
@@ -198,21 +197,13 @@ export default function Onboarding() {
                     <Pressable
                       accessibilityRole="button"
                       style={styles.loginButton}
-                      onPress={() => setAccountMessage("Log in is coming soon.")}
+                      onPress={() => router.push("./sign-in")}
                     >
                       <Text style={[styles.loginLabel, { color: slide.dark ? foreground : "#4B13DC" }]}>
                         Log in
                       </Text>
                     </Pressable>
                   </View>
-                  {index === activePage && accountMessage ? (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      style={[styles.accountLabel, { color: foreground, paddingBottom: 8 }]}
-                    >
-                      {accountMessage}
-                    </Text>
-                  ) : null}
                 </View>
               </View>
             </View>

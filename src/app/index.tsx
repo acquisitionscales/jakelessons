@@ -1,18 +1,17 @@
-import { Link } from "expo-router";
+import { useAuth } from "@clerk/expo";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Index() {
+  const { signOut } = useAuth();
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
       <Text accessibilityRole="header" style={styles.title}>
         Welcome to Jakelessons
       </Text>
-      <Link href="./onboarding" asChild>
-        <Pressable style={styles.onboardingLink}>
-          <Text style={styles.linkLabel}>Open onboarding</Text>
-        </Pressable>
-      </Link>
+      <Pressable accessibilityRole="button" style={styles.onboardingLink} onPress={() => void signOut()}>
+        <Text style={styles.linkLabel}>Sign out</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }

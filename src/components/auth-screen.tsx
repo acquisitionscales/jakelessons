@@ -1,3 +1,5 @@
+import { isClerkAPIResponseError, useSignIn, useSignUp, useSSO } from "@clerk/expo";
+import { makeRedirectUri } from "expo-auth-session";
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -18,46 +20,125 @@ const codeLength = 6;
 const fieldMinHeight = 50;
 
 const providers = [
-  { name: "Google", icon: require("../../assets/images/auth/google.png") },
-  { name: "Facebook", icon: require("../../assets/images/auth/facebook.png") },
-  { name: "Apple", icon: require("../../assets/images/auth/apple.png") },
-];
+  { name: "Google", strategy: "oauth_google", icon: require("../../assets/images/auth/google.png") },
+  { name: "Facebook", strategy: "oauth_facebook", icon: require("../../assets/images/auth/facebook.png") },
+  { name: "Apple", strategy: "oauth_apple", icon: require("../../assets/images/auth/apple.png") },
+] as const;
+
+function getAuthMessage(error: unknown, fallback: string) {
+  if (isClerkAPIResponseError(error)) {
+    return error.errors[0]?.longMessage || error.errors[0]?.message || fallback;
+  }
+  return fallback;
+}
 
 export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
   const signingUp = mode === "sign-up";
   const action = signingUp ? "Sign Up" : "Sign In";
+  const { signUp } = useSignUp();
+  const { signIn } = useSignIn();
+  const { startSSOFlow } = useSSO();
   const { width } = useWindowDimensions();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [verificationOpen, setVerificationOpen] = useState(false);
-  const [socialMessage, setSocialMessage] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [codeMessage, setCodeMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
   const focusCodeInput = useCallback(() => codeInput.current?.focus(), []);
-  const completed = useRef(false);
+  const requestInProgress = useRef(false);
+
+  async function runAuthRequest(request: () => Promise<void>, onError: (error: unknown) => void) {
+    if (requestInProgress.current) return;
+    requestInProgress.current = true;
+    setBusy(true);
+    try {
+      await request();
+    } catch (error) {
+      onError(error);
+    } finally {
+      requestInProgress.current = false;
+      setBusy(false);
+    }
+  }
 
   function openVerification() {
-    Keyboard.dismiss();
-    setSocialMessage("");
-    completed.current = false;
-    setCode("");
-    setVerificationOpen(true);
+    void runAuthRequest(async () => {
+      setAuthMessage("");
+      setCodeMessage("");
+      const emailAddress = email.trim();
+      if (!emailAddress || (signingUp && !password)) {
+        setAuthMessage(signingUp ? "Enter your email and password." : "Enter your email address.");
+        return;
+      }
+      Keyboard.dismiss();
+      if (signingUp) {
+        await signUp.reset();
+        const { error } = await signUp.password({ emailAddress, password });
+        if (error) throw error;
+        const { error: sendError } = await signUp.verifications.sendEmailCode();
+        if (sendError) throw sendError;
+      } else {
+        await signIn.reset();
+        const { error } = await signIn.emailCode.sendCode({ emailAddress });
+        if (error) throw error;
+      }
+      setCode("");
+      setVerificationOpen(true);
+    }, (error) => setAuthMessage(getAuthMessage(error, "Couldn’t send a code. Try again.")));
   }
 
   function closeVerification() {
+    if (requestInProgress.current) return;
     Keyboard.dismiss();
     setVerificationOpen(false);
   }
 
   function updateCode(value: string) {
+    if (requestInProgress.current) return;
     const digits = value.replace(/[^0-9]/g, "").slice(0, codeLength);
     setCode(digits);
+    setCodeMessage("");
+    if (digits.length < codeLength) return;
 
-    if (digits.length === codeLength && !completed.current) {
-      completed.current = true;
-      closeVerification();
-      router.dismissTo("/");
-    }
+    void runAuthRequest(async () => {
+      const attempt = signingUp ? signUp : signIn;
+      if (attempt.status !== "complete") {
+        const { error } = signingUp
+          ? await signUp.verifications.verifyEmailCode({ code: digits })
+          : await signIn.emailCode.verifyCode({ code: digits });
+        if (error) throw error;
+      }
+      if (attempt.status !== "complete") {
+        setCode("");
+        setCodeMessage("This account requires an additional verification step.");
+        return;
+      }
+      const { error } = await attempt.finalize();
+      if (error) throw error;
+      Keyboard.dismiss();
+      setVerificationOpen(false);
+    }, (error) => {
+      setCode("");
+      setCodeMessage(getAuthMessage(error, "Couldn’t verify the code. Try again."));
+    });
+  }
+
+  function continueWithProvider(provider: (typeof providers)[number]) {
+    const { strategy, name } = provider;
+    void runAuthRequest(async () => {
+      setAuthMessage("");
+      Keyboard.dismiss();
+      const result = await startSSOFlow({ strategy, redirectUrl: makeRedirectUri({ path: "sign-in" }) });
+      if (result.createdSessionId && result.setActive) {
+        await result.setActive({ session: result.createdSessionId });
+      } else if (result.signUp?.status === "missing_requirements" || result.signIn?.status === "needs_second_factor") {
+        setAuthMessage("This account requires an additional step. Try continuing with email.");
+      }
+    }, (error) => setAuthMessage(getAuthMessage(error, `Couldn’t continue with ${name}. Try again.`)));
   }
 
   return (
@@ -99,6 +180,7 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
                   autoComplete="email"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  editable={!busy}
                   placeholder="alex@gmail.com"
                   placeholderTextColor={muted}
                   value={email}
@@ -115,9 +197,12 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
                       autoCapitalize="none"
                       autoComplete="new-password"
                       autoCorrect={false}
+                      editable={!busy}
                       secureTextEntry={!passwordVisible}
                       placeholder="••••••••"
                       placeholderTextColor={muted}
+                      value={password}
+                      onChangeText={setPassword}
                       style={styles.input}
                     />
                   </View>
@@ -136,7 +221,7 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
               )}
             </View>
 
-            <Pressable accessibilityRole="button" style={styles.primary} onPress={openVerification}>
+            <Pressable accessibilityRole="button" accessibilityState={{ busy }} disabled={busy} style={styles.primary} onPress={openVerification}>
               <Text style={styles.primaryLabel}>{action}</Text>
             </Pressable>
 
@@ -147,23 +232,24 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
             </View>
 
             <View style={styles.socialButtons}>
-              {providers.map(({ name, icon }) => (
+              {providers.map((provider) => (
                 <Pressable
-                  key={name}
+                  key={provider.name}
                   accessibilityRole="button"
+                  disabled={busy}
                   style={styles.social}
-                  onPress={() => setSocialMessage(`${name} sign-in is coming soon.`)}
+                  onPress={() => continueWithProvider(provider)}
                 >
                   <View style={styles.socialContent}>
-                    <Image source={icon} style={styles.socialIcon} />
-                    <Text style={styles.socialLabel}>Continue with {name}</Text>
+                    <Image source={provider.icon} style={styles.socialIcon} />
+                    <Text style={styles.socialLabel}>Continue with {provider.name}</Text>
                   </View>
                 </Pressable>
               ))}
             </View>
-            {socialMessage ? (
+            {authMessage ? (
               <Text accessibilityRole="alert" style={[styles.secondaryText, styles.socialMessage]}>
-                {socialMessage}
+                {authMessage}
               </Text>
             ) : null}
 
@@ -175,6 +261,7 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
                 {signingUp ? "Log in" : "Sign up"}
               </Link>
             </View>
+            <View nativeID="clerk-captcha" />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -211,6 +298,7 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
                 <TextInput
                   ref={codeInput}
                   accessibilityLabel="6-digit verification code"
+                  accessibilityState={{ busy }}
                   autoComplete="one-time-code"
                   caretHidden
                   keyboardType="number-pad"
@@ -220,7 +308,10 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
                   onChangeText={updateCode}
                 />
               </View>
-              <Pressable accessibilityRole="button" style={styles.cancel} onPress={closeVerification}>
+              {codeMessage ? (
+                <Text accessibilityRole="alert" style={styles.dialogCopy}>{codeMessage}</Text>
+              ) : null}
+              <Pressable accessibilityRole="button" disabled={busy} style={styles.cancel} onPress={closeVerification}>
                 <Text style={styles.link}>Cancel</Text>
               </Pressable>
             </View>

@@ -1,4 +1,4 @@
-export type LanguageId = "es" | "en" | "fr" | "ja" | "de" | "nl" | "it" | "pt" | "ru" | "ko";
+export type LanguageId = "es" | "en" | "fr" | "ja" | "de" | "nl" | "it" | "pt" | "ru" | "ko" | "pl" | "tr" | "ar" | "zh";
 
 export interface Language {
   id: LanguageId;

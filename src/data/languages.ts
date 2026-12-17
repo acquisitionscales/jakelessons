@@ -11,4 +11,8 @@ export const languages: Language[] = [
   { id: "pt", name: "Portuguese", nativeName: "Português", locale: "pt-BR" },
   { id: "ru", name: "Russian", nativeName: "Русский", locale: "ru-RU" },
   { id: "ko", name: "Korean", nativeName: "한국어", locale: "ko-KR" },
+  { id: "pl", name: "Polish", nativeName: "Polski", locale: "pl-PL" },
+  { id: "tr", name: "Turkish", nativeName: "Türkçe", locale: "tr-TR" },
+  { id: "ar", name: "Arabic", nativeName: "العربية", locale: "ar-SA" },
+  { id: "zh", name: "Chinese", nativeName: "中文", locale: "zh-CN" },
 ];

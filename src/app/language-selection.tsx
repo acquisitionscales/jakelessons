@@ -4,24 +4,26 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-nat
 import { Text } from "react-native-css/components";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { images } from "@/theme/images";
 import { languages } from "@/data/languages";
+import { useLanguageStore } from "@/stores/language";
 import type { LanguageId } from "@/types/learning";
 
 const cardDetails = {
-  es: { learners: "5M", flag: require("../../assets/images/flags/es.png") },
-  en: { learners: "26M", flag: require("../../assets/images/flags/us.png") },
-  fr: { learners: "5M", flag: require("../../assets/images/flags/fr.png") },
-  ja: { learners: "4M", flag: require("../../assets/images/flags/jp.png") },
-  de: { learners: "4M", flag: require("../../assets/images/flags/de.png") },
-  nl: { learners: "30K", flag: require("../../assets/images/flags/nl.png") },
-  it: { learners: "2M", flag: require("../../assets/images/flags/it.png") },
-  pt: { learners: "800K", flag: require("../../assets/images/flags/br.png") },
-  ru: { learners: "2M", flag: require("../../assets/images/flags/ru.png") },
-  ko: { learners: "100K", flag: require("../../assets/images/flags/kr.png") },
-  pl: { learners: "500K", flag: require("../../assets/images/flags/pl.png") },
-  tr: { learners: "1M", flag: require("../../assets/images/flags/tr.png") },
-  ar: { learners: "1M", flag: require("../../assets/images/flags/ar.png") },
-  zh: { learners: "900K", flag: require("../../assets/images/flags/cn.png") },
+  es: { learners: "5M", flag: images.flags.es },
+  en: { learners: "26M", flag: images.flags.en },
+  fr: { learners: "5M", flag: images.flags.fr },
+  ja: { learners: "4M", flag: images.flags.ja },
+  de: { learners: "4M", flag: images.flags.de },
+  nl: { learners: "30K", flag: images.flags.nl },
+  it: { learners: "2M", flag: images.flags.it },
+  pt: { learners: "800K", flag: images.flags.pt },
+  ru: { learners: "2M", flag: images.flags.ru },
+  ko: { learners: "100K", flag: images.flags.ko },
+  pl: { learners: "500K", flag: images.flags.pl },
+  tr: { learners: "1M", flag: images.flags.tr },
+  ar: { learners: "1M", flag: images.flags.ar },
+  zh: { learners: "900K", flag: images.flags.zh },
 };
 
 const firstPageSize = 10;
@@ -29,6 +31,17 @@ const firstPageSize = 10;
 export default function LanguageSelection() {
   const { signOut } = useAuth();
   const [selectedId, setSelectedId] = useState<LanguageId | null>(null);
+  const select = useLanguageStore((state) => state.select);
+
+  async function chooseLanguage(id: LanguageId) {
+    setSelectedId(id);
+    try {
+      await select(id);
+    } catch {
+      setSelectedId(null);
+      Alert.alert("Could not save language", "Please try again.");
+    }
+  }
 
   const [viewportHeight, setViewportHeight] = useState(0);
   const [cardHeight, setCardHeight] = useState(0);
@@ -43,7 +56,8 @@ export default function LanguageSelection() {
         accessibilityRole="radio"
         accessibilityState={{ checked: selected }}
         accessibilityLabel={`${name}, ${learners} learners`}
-        onPress={() => setSelectedId(id)}
+        disabled={selectedId !== null}
+        onPress={() => void chooseLanguage(id)}
         style={({ pressed }) => [
           styles.card,
           selected && styles.selected,
@@ -85,7 +99,7 @@ export default function LanguageSelection() {
           </View>
           <Image
             accessibilityLabel="Jake Lessons"
-            source={require("../../assets/images/auth/logo.png")}
+            source={images.logo}
             resizeMode="contain"
             style={styles.logo}
           />

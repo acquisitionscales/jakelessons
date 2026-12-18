@@ -7,6 +7,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { useLanguageStore } from "@/stores/language";
 import { poppinsFonts } from "../theme/fonts";
 
 void SplashScreen.preventAutoHideAsync();
@@ -25,27 +26,35 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const { loadedUserId, languageId, load } = useLanguageStore();
   const [fontsLoaded, fontError] = useFonts(poppinsFonts);
+  const ready = isLoaded && (!isSignedIn || loadedUserId === userId) && (fontsLoaded || !!fontError);
+
+  useEffect(() => {
+    if (isLoaded) void load(userId);
+  }, [isLoaded, userId, load]);
 
   useEffect(() => {
     if (fontError) {
       console.warn("Could not load Poppins.", fontError);
     }
 
-    if (isLoaded && (fontsLoaded || fontError)) {
+    if (ready) {
       SplashScreen.hide();
     }
-  }, [fontsLoaded, fontError, isLoaded]);
+  }, [fontError, ready]);
 
-  if (!isLoaded || (!fontsLoaded && !fontError)) {
+  if (!ready) {
     return null;
   }
 
   return (
     <Stack>
-      <Stack.Protected guard={!!isSignedIn}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Protected guard={!!isSignedIn && !!languageId}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!!isSignedIn && !languageId}>
         <Stack.Screen name="language-selection" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>

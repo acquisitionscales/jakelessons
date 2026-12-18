@@ -1,0 +1,25 @@
+export const images = {
+  logo: require("../../assets/images/auth/logo.png"),
+  flags: {
+    es: require("../../assets/images/flags/es.png"),
+    en: require("../../assets/images/flags/us.png"),
+    fr: require("../../assets/images/flags/fr.png"),
+    ja: require("../../assets/images/flags/jp.png"),
+    de: require("../../assets/images/flags/de.png"),
+    nl: require("../../assets/images/flags/nl.png"),
+    it: require("../../assets/images/flags/it.png"),
+    pt: require("../../assets/images/flags/br.png"),
+    ru: require("../../assets/images/flags/ru.png"),
+    ko: require("../../assets/images/flags/kr.png"),
+    pl: require("../../assets/images/flags/pl.png"),
+    tr: require("../../assets/images/flags/tr.png"),
+    ar: require("../../assets/images/flags/ar.png"),
+    zh: require("../../assets/images/flags/cn.png"),
+  },
+  lessons: {
+    hello: { uri: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=480&h=360&fit=crop" },
+    cafe: { uri: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=480&h=360&fit=crop" },
+    travel: { uri: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=480&h=360&fit=crop" },
+    people: { uri: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=480&h=360&fit=crop" },
+  },
+};

@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 
+import { posthog } from "@/config/posthog";
 import { languages } from "@/data/languages";
 import type { LanguageId } from "@/types/learning";
 
@@ -42,6 +43,11 @@ export const useLanguageStore = create<LanguageState>((set, get) => ({
     } else {
       await AsyncStorage.removeItem(key);
     }
-    if (get().loadedUserId === loadedUserId) set({ languageId });
+    if (get().loadedUserId !== loadedUserId) return;
+    const previous = get().languageId;
+    set({ languageId });
+    if (languageId && previous !== languageId) {
+      posthog?.capture("language_selected", { language: languageId, initial: !previous });
+    }
   },
 }));

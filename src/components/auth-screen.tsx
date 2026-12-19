@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { posthog } from "@/config/posthog";
+
 const ink = "#08082E";
 const muted = "#403E79";
 const blue = "#006BFF";
@@ -119,6 +121,7 @@ export function AuthScreen({ mode }: { mode: "sign-up" | "sign-in" }) {
       }
       const { error } = await attempt.finalize();
       if (error) throw error;
+      posthog?.capture(signingUp ? "sign_up_completed" : "sign_in_completed", { method: "email" });
       Keyboard.dismiss();
       setVerificationOpen(false);
     }, (error) => {
